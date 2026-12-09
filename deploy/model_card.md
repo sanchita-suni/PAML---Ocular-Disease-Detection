@@ -11,19 +11,28 @@ tags:
 pipeline_tag: image-classification
 ---
 
-# Dual-Eye ODIR-5K Classifier (ConvNeXt-Base + Gated Cross-Attention)
+# Dual-Eye ODIR-5K Classifier v2 (ConvNeXt-Small, concat fusion)
 
 Author: Sanchita Sunil. **Research model, not a medical device, not for diagnosis.**
 
-- `best_optimized_model.pth`: PyTorch `state_dict` of `DualCNN` (91.6M parameters, fp32)
-- `best_thresholds.npy`: per-class decision thresholds for classes `[N, D, G, C, A, H, M, O]`
+- `model.pth`: PyTorch `state_dict` of `odir.model.DualEyeNet(variant="concat", backbone="convnext_small", img_size=384)`
+- `config.json`: variant, backbone, image size, classes `[N, D, G, C, A, H, M, O]` and the per-class
+  thresholds (tuned on the validation split)
 
-Input: one left and one right fundus image, resized to 384×384 and normalised with ImageNet mean/std.
-Output: 8 sigmoid probabilities. Inference uses horizontal-flip TTA.
+**Input:** a left and a right colour fundus photograph of the same patient. Each is cropped to the fundus
+circle and resized to 384×384; the right eye is mirrored; each goes through a JPEG q95 round-trip (as in
+training); then ImageNet normalisation. Use `inference.py` from the GitHub repo, which does all of this
+and also runs a fundus/non-fundus input check.
 
-Reported validation scores: F1-micro ≈ 0.71, F1-macro ≈ 0.72. These are **optimistic**: the
-thresholds and the checkpoint were both chosen on the same validation split. See the GitHub README
-for the full list of limitations.
+**Results.** Patient-level 70/15/15 split of ODIR-5K; the test split (519 patients) was evaluated once:
 
-Code and loading example: https://github.com/sanchita-suni/PAML---Ocular-Disease-Detection
-(`inference.py`). The ODIR-5K images are not included.
+| F1-micro | F1-macro | mAP | macro-AUC | ODIR score |
+|---|---|---|---|---|
+| 0.697 | 0.662 | 0.674 | 0.889 | 0.825 |
+
+Best classes: pathological myopia (F1 0.94) and cataract (0.83). Worst: hypertensive retinopathy (0.19)
+and AMD (0.56). The probabilities are not calibrated. Labels are per patient, not per eye. The data comes
+from Chinese hospitals and has not been validated externally. Full details and limitations:
+https://github.com/sanchita-suni/PAML---Ocular-Disease-Detection
+
+The ODIR-5K images are not included.

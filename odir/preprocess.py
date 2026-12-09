@@ -46,3 +46,13 @@ def crop_fundus(rgb: np.ndarray, size: int) -> np.ndarray:
 def to_left_orientation(rgb: np.ndarray, eye: str) -> np.ndarray:
     """Mirror right-eye images so both eyes share the same anatomical layout."""
     return rgb[:, ::-1].copy() if eye == "right" else rgb
+
+
+def jpeg_roundtrip(rgb: np.ndarray, quality: int = 95) -> np.ndarray:
+    """
+    Encode/decode as JPEG exactly like the training cache (scripts/prepare_data.py), so that
+    inference sees the same pixel statistics as training. The model turned out to be sensitive
+    to this (see README, limitations).
+    """
+    ok, buf = cv2.imencode(".jpg", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, quality])
+    return cv2.cvtColor(cv2.imdecode(buf, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)

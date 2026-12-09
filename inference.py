@@ -7,7 +7,7 @@ Inference for the v2 dual-eye ODIR-5K model. Author: Sanchita Sunil
     else: print(out["detected_names"])
 
 Pipeline (the same as training): fundus check -> crop to the fundus circle -> resize ->
-mirror the right eye into left-eye orientation -> ImageNet normalisation -> DualEyeNet -> per-class thresholds.
+mirror the right eye into left-eye orientation -> JPEG q95 round-trip (as in the cache) -> ImageNet normalisation -> DualEyeNet -> per-class thresholds.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from odir.data import normalize
 from odir.fundus_check import check_fundus
 from odir.gradcam import gradcam_pair, overlay
 from odir.model import DualEyeNet
-from odir.preprocess import crop_fundus, to_left_orientation
+from odir.preprocess import crop_fundus, jpeg_roundtrip, to_left_orientation
 
 HERE = Path(__file__).resolve().parent
 LOCAL_DIR = Path(os.environ.get("ODIR_MODEL_DIR", HERE / "checkpoints" / "v2"))
@@ -67,7 +67,9 @@ def to_rgb(img) -> np.ndarray:
 def prepare_eye(img, eye: str, size: int) -> tuple[np.ndarray, torch.Tensor]:
     """Returns (cropped RGB in original orientation, model input tensor (1,3,S,S))."""
     crop = crop_fundus(to_rgb(img), size)
-    return crop, normalize(to_left_orientation(crop, eye))[None]
+    # Same order as the training cache: crop -> mirror (right eye) -> JPEG q95 round-trip.
+    model_view = jpeg_roundtrip(to_left_orientation(crop, eye))
+    return crop, normalize(model_view)[None]
 
 
 def predict(left_img, right_img, check: bool = True) -> dict:

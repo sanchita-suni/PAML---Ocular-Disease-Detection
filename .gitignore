@@ -39,3 +39,6 @@ flagged/
 Thumbs.db
 .vscode/
 .idea/
+
+# Grad-CAM figures contain ODIR fundus images (redistribution licence unverified)
+results/gradcam/
