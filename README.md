@@ -11,7 +11,7 @@ spatial cross-attention between the two eyes, and adds an input check that rejec
 fundus photos.
 
 ![Demo screenshot](docs/demo.png)
-*Screenshot / GIF placeholder: add `docs/demo.png` once the Space is live.*
+*The demo on a healthy left/right pair from outside ODIR-5K: Normal at 99%, every disease class far below its threshold. Images: "Fundus photograph of normal left eye" and "... right eye" by Mikael Häggström, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_normal_left_eye.jpg), CC0. No ODIR-5K images are redistributed in this repo, as the dataset's licence is unspecified.*
 
 **v2 test results** (519 held-out patients, evaluated once; thresholds tuned on val):
 **F1-micro 0.697 · F1-macro 0.662 · mAP 0.674 · ODIR score 0.825.** Spatial cross-attention gave
