@@ -22,6 +22,6 @@ The model (v2: ConvNeXt-Small with a shared backbone for both eyes and concatena
 test split it scores F1-macro 0.662 and mAP 0.674.
 
 The weights (`model.pth`, `config.json`) are downloaded at startup from the Hugging Face model repo set in
-`HF_MODEL_REPO` (default `sanchita-suni/odir5k-dual-eye-convnext`).
+`HF_MODEL_REPO` (default `sally77/odir5k-dual-eye-convnext`).
 
 Code, training details and limitations: https://github.com/sanchita-suni/PAML---Ocular-Disease-Detection
