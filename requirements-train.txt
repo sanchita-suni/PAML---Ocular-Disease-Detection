@@ -1,0 +1,6 @@
+# Training / evaluation (GPU). Install a CUDA build of torch first, e.g.:
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+-r requirements.txt
+scikit-learn
+matplotlib
+openpyxl

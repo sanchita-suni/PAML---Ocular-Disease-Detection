@@ -1,0 +1,44 @@
+# Data (ODIR-5K is not redistributed here)
+data/
+datasets/
+ODIR-5K/
+*.xlsx
+*.csv
+!splits/*.csv
+!results/**/*.csv
+
+# Checkpoints other than the shipped one
+*.pth
+*.pt
+*.ckpt
+!best_optimized_model.pth
+checkpoints/
+runs/
+wandb/
+
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.cache/
+.venv/
+venv/
+env/
+
+# Gradio
+flagged/
+.gradio/
+
+# Secrets
+.env
+.env.*
+*.token
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Grad-CAM figures contain ODIR fundus images (redistribution licence unverified)
+results/gradcam/

@@ -1,0 +1,164 @@
+{
+  "split": "test",
+  "n_fundus_images": 1038,
+  "false_rejections": 3,
+  "false_rejection_rate": 0.002890173410404624,
+  "rejected_fundus": [
+    {
+      "image": "2177_left.jpg",
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)"
+      ],
+      "corner_max": 255.0,
+      "fov": 0.88,
+      "fill": 0.521,
+      "red_frac": 0.409,
+      "rb_ratio": 1.599
+    },
+    {
+      "image": "2177_right.jpg",
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)"
+      ],
+      "corner_max": 255.0,
+      "fov": 0.889,
+      "fill": 0.526,
+      "red_frac": 0.383,
+      "rb_ratio": 1.429
+    },
+    {
+      "image": "2178_right.jpg",
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)"
+      ],
+      "corner_max": 255.0,
+      "fov": 0.856,
+      "fill": 0.507,
+      "red_frac": 0.376,
+      "rb_ratio": 1.404
+    }
+  ],
+  "non_fundus_inputs": {
+    "uniform noise": {
+      "accepted": false,
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)",
+        "no bright, bounded field of view",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 153.0,
+      "fov": 1.0,
+      "fill": 0.617,
+      "red_frac": 0.333,
+      "rb_ratio": 1.0
+    },
+    "gaussian noise (dark)": {
+      "accepted": false,
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)",
+        "no bright, bounded field of view",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 54.0,
+      "fov": 1.0,
+      "fill": 0.642,
+      "red_frac": 0.334,
+      "rb_ratio": 1.0
+    },
+    "flat grey": {
+      "accepted": false,
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)",
+        "no bright, bounded field of view",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 128.0,
+      "fov": 1.0,
+      "fill": 0.642,
+      "red_frac": 0.333,
+      "rb_ratio": 1.0
+    },
+    "white disc on black (grey)": {
+      "accepted": false,
+      "reasons": [
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 0.0,
+      "fov": 0.65,
+      "fill": 0.999,
+      "red_frac": 0.333,
+      "rb_ratio": 1.0
+    },
+    "photo: grace_hopper.jpg": {
+      "accepted": false,
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 184.0,
+      "fov": 0.953,
+      "fill": 0.604,
+      "red_frac": 0.342,
+      "rb_ratio": 0.956
+    },
+    "photo: Minduka_Present_Blue_Pack.png": {
+      "accepted": false,
+      "reasons": [
+        "no dark border around the image (fundus photos have black corners)",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 255.0,
+      "fov": 0.921,
+      "fill": 0.595,
+      "red_frac": 0.257,
+      "rb_ratio": 0.635
+    },
+    "photo: logo2.png": {
+      "accepted": false,
+      "reasons": [
+        "no bright, bounded field of view",
+        "colours do not match the red/orange profile of a retina"
+      ],
+      "corner_max": 0.0,
+      "fov": 0.14,
+      "fill": 0.629,
+      "red_frac": 0.311,
+      "rb_ratio": 0.894
+    },
+    "ODIR 1706 left (anterior segment image)": {
+      "accepted": true,
+      "reasons": [],
+      "corner_max": 0.0,
+      "fov": 0.421,
+      "fill": 0.988,
+      "red_frac": 0.452,
+      "rb_ratio": 2.089
+    },
+    "ODIR 1710 right (anterior segment image)": {
+      "accepted": true,
+      "reasons": [],
+      "corner_max": 0.0,
+      "fov": 0.425,
+      "fill": 0.988,
+      "red_frac": 0.431,
+      "rb_ratio": 1.862
+    },
+    "ODIR 4580 left (no fundus image)": {
+      "accepted": true,
+      "reasons": [],
+      "corner_max": 0.0,
+      "fov": 0.477,
+      "fill": 0.953,
+      "red_frac": 0.676,
+      "rb_ratio": 7.578
+    }
+  },
+  "thresholds": {
+    "corner_max": 40.0,
+    "fov_min": 0.18,
+    "fov_max": 0.97,
+    "fill_min": 0.5,
+    "red_frac_min": 0.33,
+    "rb_ratio_min": 1.05
+  }
+}
