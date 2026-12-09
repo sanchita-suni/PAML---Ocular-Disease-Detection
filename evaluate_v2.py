@@ -50,6 +50,39 @@ def predict(model, df, cfg, device):
     return ds.Y.astype(int), np.concatenate(ps)
 
 
+def paired_bootstrap(y, pa, pb, thr_a, thr_b, n_boot=2000, seed=0):
+    """
+    Paired bootstrap over val patients of (metric_a - metric_b). mAP and macro-AUC are threshold-free;
+    macro-F1 uses each model's val-tuned thresholds (fixed, not re-tuned per resample), so it is optimistic.
+    """
+    from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+
+    def stats(idx):
+        yy = y[idx]
+        out = {}
+        for name, fn in (("mAP", average_precision_score), ("auc_macro", roc_auc_score)):
+            vals = []
+            for p in (pa[idx], pb[idx]):
+                cols = [fn(yy[:, c], p[:, c]) for c in range(yy.shape[1]) if 0 < yy[:, c].sum() < len(yy)]
+                vals.append(np.mean(cols))
+            out[name] = vals[0] - vals[1]
+        fa = f1_score(yy, (pa[idx] > thr_a).astype(int), average="macro", zero_division=0)
+        fb = f1_score(yy, (pb[idx] > thr_b).astype(int), average="macro", zero_division=0)
+        out["f1_macro"] = fa - fb
+        return out
+
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    point = stats(np.arange(n))
+    boots = [stats(rng.integers(0, n, n)) for _ in range(n_boot)]
+    res = {}
+    for k in point:
+        d = np.array([b[k] for b in boots])
+        res[k] = {"diff": float(point[k]), "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
+                  "p_a_better": float((d > 0).mean())}
+    return res
+
+
 def per_class_chart(val_m, test_m, path):
     import matplotlib
 
@@ -138,12 +171,13 @@ def main():
     te_df = pd.read_csv(os.path.join(args.splits, "test.csv"))
 
     # ---- 1. validation, every variant --------------------------------------------------
-    variants = {}
+    variants, val_probs = {}, {}
     for run in args.runs:
         model, cfg, ck = load_run(run, device)
         yv, pv = predict(model, va_df, cfg, device)
         thr = tune_thresholds(yv, pv)
         m = compute_metrics(yv, pv, thr)
+        val_probs[cfg["variant"]] = (yv, pv, thr)
         log = pd.read_csv(os.path.join(run, "log.csv"))
         variants[cfg["variant"]] = {
             "run": run, "best_epoch": int(ck["epoch"]), "epochs_run": int(log.epoch.max()),
@@ -159,6 +193,15 @@ def main():
 
     chosen = max(variants, key=lambda v: variants[v]["val"]["f1_macro"])
     print(f"Chosen by val macro-F1: {chosen}")
+
+    comparison = None
+    if {"concat", "xattn"} <= set(val_probs):
+        (yv, pa, ta), (_, pb, tb) = val_probs["concat"], val_probs["xattn"]
+        comparison = {"a": "concat", "b": "xattn", "split": "val", "n_boot": 2000,
+                      "metrics": paired_bootstrap(yv, pa, pb, ta, tb)}
+        for k, r in comparison["metrics"].items():
+            print(f"[bootstrap val] concat - xattn {k}: {r['diff']:+.4f} 95% CI [{r['ci95'][0]:+.4f}, {r['ci95'][1]:+.4f}] "
+                  f"P(concat better) {r['p_a_better']:.2f}")
 
     # ---- 2. test, chosen variant only, once --------------------------------------------
     model, cfg, _ = load_run(variants[chosen]["run"], device)
@@ -182,7 +225,7 @@ def main():
     cams = gradcam_examples(model, cfg, te_df, yt, pt, thr, device, os.path.join(RESULTS, "gradcam"))
 
     results = {"chosen_variant": chosen, "selection_metric": "val macro-F1 (thresholds tuned on val)",
-               "variants": variants, "test": test_m, "test_variant": chosen, "gradcam_examples": cams,
+               "variants": variants, "variant_comparison_val": comparison, "test": test_m, "test_variant": chosen, "gradcam_examples": cams,
                "splits": {k: int(len(pd.read_csv(os.path.join(args.splits, f"{k}.csv")))) for k in ("train", "val", "test")}}
     json.dump(results, open(os.path.join(RESULTS, "results.json"), "w"), indent=2)
 
