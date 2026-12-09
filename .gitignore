@@ -4,6 +4,8 @@ datasets/
 ODIR-5K/
 *.xlsx
 *.csv
+!splits/*.csv
+!results/**/*.csv
 
 # Checkpoints other than the shipped one
 *.pth

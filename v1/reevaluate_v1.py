@@ -25,7 +25,7 @@ import torch
 from sklearn.metrics import f1_score
 from sklearn.model_selection import train_test_split
 
-from inference import CLASSES, load_model, predict_proba, preprocess
+from inference_v1 import CLASSES, load_model, predict_proba, preprocess
 
 
 def build_df(base):

@@ -9,27 +9,31 @@ import html
 
 import gradio as gr
 
-from inference import CLASS_NAMES, CLASSES, gradcam, load_model, overlay, predict
+from inference import CLASS_NAMES, CLASSES, gradcam, load_model, predict
 
 DISCLAIMER = "Research demo, not a medical device, not for diagnosis."
 
 HOW_IT_WORKS = """
-**Input.** Upload a fundus photo of the left eye and one of the right eye from the same patient.
-The model was trained on paired images because ODIR-5K labels are given per patient, not per eye.
+**Input check.** Each upload is first checked to see whether it looks like a colour fundus photograph:
+a bright circular field of view, dark corners, and a red/orange retina. If it doesn't, the app shows
+a message instead of a prediction.
 
-**Backbone.** Both images go through the same ConvNeXt-Base network (shared weights). Each eye
-becomes a 1024-dimensional feature vector, which is projected to 512 dimensions.
+**Preprocessing.** Each image is cropped to the fundus circle and resized. The right eye is mirrored
+so that both eyes share the same anatomical layout.
 
-**Cross-attention fusion.** Two gated cross-attention blocks let each eye's features attend to the
-other eye's (left→right and right→left). The two attended vectors and their average are concatenated
-and sent to an MLP head.
+**Backbone.** Both eyes go through the same ConvNeXt network (shared weights), which produces a grid of
+spatial feature vectors for each eye.
 
-**Multi-label output.** The head gives an independent probability for each of the 8 ODIR classes.
-Each class has its own decision threshold, tuned on validation data. Predictions average the original
-and horizontally flipped images (test-time augmentation).
+**Cross-eye fusion.** In the cross-attention variant, every spatial position of the left eye attends to
+all positions of the right eye, and the other way round, so findings in one eye can inform the other.
+The fused features are pooled and passed to a small classification head.
 
-**Heatmaps.** Grad-CAM on the last ConvNeXt stage shows which image regions pushed the top predicted
-class up. It shows where the model looked, not a validated lesion map.
+**Multi-label output.** The model gives an independent probability for each of the 8 ODIR-5K categories.
+Each category has its own decision threshold, tuned on the validation split. The test split was used
+only once, for the final numbers.
+
+**Heatmaps.** Grad-CAM on the last ConvNeXt stage shows which regions pushed the top predicted class
+up. It shows where the model looked, not a validated lesion map.
 """
 
 
@@ -67,16 +71,30 @@ def _summary(out):
     )
 
 
+def _rejection_html(reasons):
+    items = "".join(
+        f"<li><strong>{eye.capitalize()} image:</strong> {html.escape('; '.join(why))}</li>" for eye, why in reasons.items()
+    )
+    return f"""
+    <div role="alert" style="font-family:system-ui,sans-serif;padding:12px 14px;background:#fdecea;border-left:5px solid #b4231f;color:#3b0d0c">
+      <p style="font-size:1.1rem;margin:0 0 6px"><strong>No prediction: this doesn't look like a retinal fundus photograph.</strong></p>
+      <ul style="margin:0 0 6px 18px">{items}</ul>
+      <p style="margin:0">Please upload colour fundus photos of the left and right eye. This check is a simple heuristic and can be wrong.</p>
+    </div>"""
+
+
 def run(left, right):
     if left is None or right is None:
         raise gr.Error("Please upload both a left-eye and a right-eye fundus image.")
     out = predict(left, right)
+    if out["rejected"]:
+        return _rejection_html(out["reasons"]), None, None, ""
     p, t, y = out["probabilities"], out["thresholds"], out["labels"]
 
     # Grad-CAM target: the most likely detected disease; else the most likely class overall.
     diseases = [c for c in out["detected"] if c != "N"]
     target = diseases[0] if diseases else max(CLASSES, key=lambda c: p[c])
-    lc, rc = gradcam(left, right, target)
+    left_cam, right_cam = gradcam(left, right, target)
 
     rows = "".join(_bar_row(c, p[c], t[c], bool(y[c])) for c in sorted(CLASSES, key=lambda c: -p[c]))
     report = f"""
@@ -91,7 +109,7 @@ def run(left, right):
       </p>
     </div>"""
     cam_label = f"Grad-CAM heatmaps for: {CLASS_NAMES[target]} ({target})"
-    return report, overlay(left, lc), overlay(right, rc), cam_label
+    return report, left_cam, right_cam, cam_label
 
 
 with gr.Blocks(title="Dual-Eye Retinal Disease Screening (ODIR-5K)") as demo:
@@ -111,7 +129,7 @@ with gr.Blocks(title="Dual-Eye Retinal Disease Screening (ODIR-5K)") as demo:
     with gr.Row():
         btn = gr.Button("Analyse", variant="primary")
         gr.ClearButton([left_in, right_in], value="Clear")
-    gr.Markdown("CPU inference takes about 5 to 15 seconds.")
+    gr.Markdown("On a CPU, analysis takes a few seconds.")
 
     report = gr.HTML(label="Predictions")
     cam_title = gr.Markdown()
