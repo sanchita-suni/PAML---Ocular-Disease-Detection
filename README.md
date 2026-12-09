@@ -1,6 +1,6 @@
 # Dual-Eye Retinal Disease Screening on ODIR-5K
 
-**Author:** Sanchita Sunil · **Live demo:** [Hugging Face Space](https://huggingface.co/spaces/SPACE_OWNER/SPACE_NAME) *(link placeholder)* · **Licence:** MIT
+**Author:** Sanchita Sunil · **Live demo:** [sally77-odir5k-dual-eye-demo.static.hf.space](https://sally77-odir5k-dual-eye-demo.static.hf.space) (runs in your browser) · **Model:** [sally77/odir5k-dual-eye-convnext](https://huggingface.co/sally77/odir5k-dual-eye-convnext) · **Licence:** MIT
 
 > ⚠️ **Research demo, not a medical device, not for diagnosis.**
 
@@ -11,7 +11,7 @@ spatial cross-attention between the two eyes, and adds an input check that rejec
 fundus photos.
 
 ![Demo screenshot](docs/demo.png)
-*Screenshot / GIF placeholder: add `docs/demo.png` once the Space is live.*
+*The [live demo](https://sally77-odir5k-dual-eye-demo.static.hf.space) on a healthy left/right pair from outside ODIR-5K: Normal at 99%, every disease class far below its threshold. Images: "Fundus photograph of normal left eye" and "... right eye" by Mikael Häggström, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_normal_left_eye.jpg), CC0. No ODIR-5K images are redistributed in this repo, as the dataset's licence is unspecified.*
 
 **v2 test results** (519 held-out patients, evaluated once; thresholds tuned on val):
 **F1-micro 0.697 · F1-macro 0.662 · mAP 0.674 · ODIR score 0.825.** Spatial cross-attention gave
@@ -234,7 +234,32 @@ Problems found in the v1 run:
 | Random horizontal flips | Mixed up left/right laterality cues | Right eye mirrored to left orientation; no random flips |
 | No input check | Random noise was classified as Cataract with p ≈ 1.0 | Heuristic fundus check rejects non-fundus inputs |
 
-## 6. Run locally
+## 6. Live demo and running locally
+
+**Live demo: [sally77-odir5k-dual-eye-demo.static.hf.space](https://sally77-odir5k-dual-eye-demo.static.hf.space)** (also listed as a
+[Hugging Face Space](https://huggingface.co/spaces/sally77/odir5k-dual-eye-demo)).
+
+The demo runs the model inside the visitor's browser with ONNX Runtime Web, so it is a static site with no
+server, and images never leave the device. (Hugging Face now charges for hosting Gradio Spaces; a static
+site avoids that.)
+
+- `scripts/export_onnx.py` exports the model to ONNX with float16 weights (100 MB instead of 200 MB; all
+  arithmetic stays float32). ONNX has no autograd, so the Grad-CAM gradient is written out by hand inside the
+  graph. For the concat head, the gradient with respect to the feature map is the same at every position,
+  so it reduces to a backward pass through the small head. The graph outputs the probabilities and the
+  Grad-CAM maps for all 8 classes and both eyes.
+- `web/preprocess.js` ports the preprocessing and the fundus check from Python. It reproduces OpenCV's
+  `INTER_AREA` weights, the fixed-point Gaussian blur and the JPEG q95 round-trip, because the model is
+  sensitive to small pixel changes (section 7).
+- **Checked against the Python pipeline** on 40 validation pairs in headless Chrome: none of the 320 class
+  decisions differ, on either the WebGPU or the CPU backend, and the largest probability difference is
+  0.0017. Crops match to within one grey level, and the fundus-check features match.
+- **Speed** (laptop with an RTX 3050): about 2 s per pair on WebGPU (the first run takes longer while the
+  GPU warms up) and 3 to 6 s on the CPU with 4 threads. The first visit downloads the 100 MB model once;
+  the browser then keeps it. Multi-threading needs cross-origin isolation, which the direct URL above
+  provides; inside the embedded Space page the CPU path runs on one thread (about 8 s).
+
+To run the Python version (with the Gradio app) locally:
 
 ```bash
 git clone https://github.com/sanchita-suni/PAML---Ocular-Disease-Detection
@@ -246,7 +271,9 @@ python app.py                            # Gradio demo at http://127.0.0.1:7860
 ```
 
 `inference.py` loads `checkpoints/v2/model.pth` + `config.json` if present, otherwise it downloads them
-from the Hugging Face model repo named in `HF_MODEL_REPO`.
+from the Hugging Face model repo named in `HF_MODEL_REPO`
+(default [`sally77/odir5k-dual-eye-convnext`](https://huggingface.co/sally77/odir5k-dual-eye-convnext)),, so
+`python app.py` works straight after cloning.
 
 Reproduce training and evaluation (GPU; ODIR-5K from Kaggle, which is not redistributed here):
 
@@ -296,11 +323,12 @@ python scripts/calibrate_fundus_check.py --odir <ODIR-5K/ODIR-5K> --split test -
 |---|---|
 | `odir/` | Package: preprocessing, data/split, model (both variants), metrics, Grad-CAM, fundus check |
 | `train_v2.py` / `evaluate_v2.py` | Training (resumable) and the one-time final evaluation |
-| `scripts/` | Data preparation, fundus-check calibration, GPU benchmark |
+| `scripts/` | Data preparation, fundus-check calibration, GPU benchmark, ONNX export |
 | `splits/` | The committed patient-level split and class counts |
 | `results/` | Metrics (`results.json`, `summary.md`), curves, per-class chart, fundus-check reports (Grad-CAM figures are generated locally) |
-| `inference.py` / `app.py` | v2 inference API and Gradio demo |
-| `deploy/` | Hugging Face Space README, model card, deployment commands |
+| `inference.py` / `app.py` | v2 inference API and Gradio demo (local) |
+| `web/` | The live in-browser demo (static site: ONNX Runtime Web, JS port of the preprocessing and input check) |
+| `deploy/` | Model card, Space READMEs and deployment commands |
 | `v1/`, `best_optimized_model.pth` | The original v1 code and weights, kept for reference |
 
 ## Acknowledgements

@@ -1,0 +1,134 @@
+/* Dual-eye retinal screening demo. Author: Sanchita Sunil */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --text: #1f2933;
+  --muted: #52606d;
+  --border: #d9dee4;
+  --accent: #1d5fa8;
+  --accent-text: #ffffff;
+  --hit: #b4231f;
+  --bar-bg: #e6e9ed;
+  --bar-off: #7b8794;
+  --warn-bg: #fff4e5;
+  --warn-border: #b26a00;
+  --warn-text: #3d2600;
+  --err-bg: #fdecea;
+  --err-border: #b4231f;
+  --err-text: #3b0d0c;
+  --tick: #111111;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --surface: #1b2027;
+    --text: #e6e9ed;
+    --muted: #a9b4bf;
+    --border: #333b45;
+    --accent: #5b9be0;
+    --accent-text: #0b1220;
+    --hit: #ff7b72;
+    --bar-bg: #2c333c;
+    --bar-off: #8a96a3;
+    --warn-bg: #3a2a10;
+    --warn-border: #e0a030;
+    --warn-text: #ffe2b3;
+    --err-bg: #3d1614;
+    --err-border: #ff7b72;
+    --err-text: #ffd7d4;
+    --tick: #ffffff;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 28px; }
+h1 { font-size: 1.9rem; margin: 0 0 6px; }
+h2 { font-size: 1.2rem; margin: 0; }
+.lede { margin: 0 0 14px; color: var(--muted); }
+.muted { color: var(--muted); font-size: 0.92rem; margin: 4px 0 12px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, select:focus-visible, .drop:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+
+.banner { padding: 10px 14px; border-left: 5px solid; border-radius: 4px; }
+.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+.err ul { margin: 6px 0 6px 18px; padding: 0; }
+.privacy { margin: 10px 0 18px; font-size: 0.95rem; color: var(--muted); }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 620px) { .pair { grid-template-columns: 1fr; } }
+
+.drop {
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  overflow: hidden;
+}
+.drop.over { border-color: var(--accent); }
+.drop.filled { border-style: solid; }
+.drop-label {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer; padding: 12px; text-align: center;
+}
+.drop-title {
+  position: absolute; top: 8px; left: 10px; font-size: 0.85rem; font-weight: 600;
+  background: var(--surface); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border);
+}
+.drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.drop.filled .drop-title { z-index: 1; }
+.drop-hint { color: var(--muted); }
+.drop.filled .drop-hint { display: none; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 6px; }
+button {
+  font: inherit; font-weight: 600; border-radius: 8px; padding: 10px 18px; cursor: pointer;
+  border: 1px solid var(--border);
+}
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); min-width: 140px; }
+button.secondary { background: var(--surface); color: var(--text); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.status { color: var(--muted); font-size: 0.95rem; min-height: 1.5em; margin: 6px 0; }
+.progress { height: 6px; background: var(--bar-bg); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+
+#results, #cam-section {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px 18px; margin: 18px 0;
+}
+.summary { font-size: 1.15rem; margin: 0 0 4px; }
+.row { margin: 12px 0; }
+.row-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; }
+.row .hit { color: var(--hit); font-weight: 700; }
+.row .off { color: var(--muted); }
+.bar { position: relative; height: 14px; background: var(--bar-bg); border-radius: 7px; margin-top: 4px; }
+.bar > .fill { height: 100%; border-radius: 7px; background: var(--bar-off); }
+.bar > .fill.hit { background: var(--hit); }
+.bar > .tick { position: absolute; top: -3px; width: 2px; height: 20px; background: var(--tick); }
+.result-note { margin-top: 14px; }
+
+.cam-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cam-head select { font: inherit; margin-left: 6px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+figure { margin: 0; }
+figure canvas { width: 100%; height: auto; border-radius: 8px; background: #000; display: block; }
+figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+
+.how { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; margin: 18px 0; }
+.how summary { cursor: pointer; font-weight: 600; }
+footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 28px; }

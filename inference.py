@@ -31,7 +31,7 @@ from odir.preprocess import crop_fundus, jpeg_roundtrip, to_left_orientation
 HERE = Path(__file__).resolve().parent
 LOCAL_DIR = Path(os.environ.get("ODIR_MODEL_DIR", HERE / "checkpoints" / "v2"))
 # Hugging Face model repo with model.pth and config.json. Override with the HF_MODEL_REPO env var.
-HF_MODEL_REPO = os.environ.get("HF_MODEL_REPO", "sanchita-suni/odir5k-dual-eye-convnext")
+HF_MODEL_REPO = os.environ.get("HF_MODEL_REPO", "sally77/odir5k-dual-eye-convnext")
 
 
 def _file(name: str) -> str:

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dual-Eye Retinal Disease Screening (ODIR-5K)</title>
+  <meta name="description" content="Multi-label retinal disease screening from a pair of fundus photographs, running entirely in your browser. Research demo by Sanchita Sunil.">
+  <meta name="author" content="Sanchita Sunil">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <h1>Dual-Eye Retinal Disease Screening</h1>
+    <p class="lede">Multi-label classification of the 8 ODIR-5K categories from a <strong>pair</strong> of colour fundus
+      photographs (left and right eye of the same person). By Sanchita Sunil.</p>
+    <div class="banner warn" role="note">
+      <strong>⚠ Research demo, not a medical device, not for diagnosis.</strong>
+      Outputs may be wrong and must not guide any clinical decision.
+    </div>
+    <p class="privacy">🔒 Everything runs in your browser. Your images are not uploaded anywhere.</p>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="inputs-h">
+      <h2 id="inputs-h" class="visually-hidden">Images</h2>
+      <div class="pair">
+        <div class="drop" data-eye="left">
+          <input type="file" id="file-left" accept="image/*" class="visually-hidden">
+          <label for="file-left" class="drop-label">
+            <span class="drop-title">Left eye</span>
+            <img alt="" hidden>
+            <span class="drop-hint">Choose or drop a fundus photo</span>
+          </label>
+        </div>
+        <div class="drop" data-eye="right">
+          <input type="file" id="file-right" accept="image/*" class="visually-hidden">
+          <label for="file-right" class="drop-label">
+            <span class="drop-title">Right eye</span>
+            <img alt="" hidden>
+            <span class="drop-hint">Choose or drop a fundus photo</span>
+          </label>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="analyse" class="primary" disabled>Analyse</button>
+        <button id="example" class="secondary">Try an example pair</button>
+        <button id="clear" class="secondary">Clear</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">
+        The model (100 MB) downloads once, the first time you use it, and is then kept by your browser.
+      </p>
+      <div id="progress" class="progress" hidden><div></div></div>
+    </section>
+
+    <section id="results" aria-live="polite" hidden></section>
+
+    <section id="cam-section" hidden aria-labelledby="cam-h">
+      <div class="cam-head">
+        <h2 id="cam-h">Grad-CAM heatmaps</h2>
+        <label>Class
+          <select id="cam-class"></select>
+        </label>
+      </div>
+      <p class="muted">Where the model looked when scoring the chosen class. This is not a validated lesion map.</p>
+      <div class="pair">
+        <figure><canvas id="cam-left" width="384" height="384"></canvas><figcaption>Left eye</figcaption></figure>
+        <figure><canvas id="cam-right" width="384" height="384"></canvas><figcaption>Right eye</figcaption></figure>
+      </div>
+    </section>
+
+    <details class="how" open>
+      <summary>How it works</summary>
+      <p><strong>Input check.</strong> Each image is first checked to see whether it looks like a colour fundus
+        photograph: a bright circular field of view, dark corners, and a red/orange retina. If it doesn't, you get a
+        message instead of a prediction. The check is a simple heuristic and can be wrong.</p>
+      <p><strong>Preprocessing.</strong> Each image is cropped to the fundus circle and resized to 384 × 384. The right
+        eye is mirrored so both eyes share the same anatomical layout.</p>
+      <p><strong>Model.</strong> Both eyes go through the same ConvNeXt-Small network (shared weights). Each eye's
+        features are pooled, and the two are concatenated and passed to a small classification head, so the
+        prediction uses both eyes together. A spatial cross-attention variant was also trained, but it did no better
+        on the validation split, so the simpler model is used here.</p>
+      <p><strong>Multi-label output.</strong> Each of the 8 categories gets its own probability and its own decision
+        threshold, tuned on the validation split. On a held-out test split of 519 patients, evaluated once, the model
+        scores F1-macro 0.662, mAP 0.674 and ODIR score 0.825.</p>
+      <p><strong>In your browser.</strong> The model runs with ONNX Runtime Web, on your GPU (WebGPU) if available,
+        otherwise on the CPU. It gives the same decisions as the Python version on the validation images checked.</p>
+      <p><a href="https://github.com/sanchita-suni/PAML---Ocular-Disease-Detection">Code, training details and
+        limitations on GitHub</a> ·
+        <a href="https://huggingface.co/sally77/odir5k-dual-eye-convnext">Model on Hugging Face</a></p>
+    </details>
+  </main>
+
+  <footer class="wrap">
+    <p>© Sanchita Sunil · MIT licence. Example images: "Fundus photograph of normal left/right eye" by
+      Mikael Häggström, <a href="https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_normal_left_eye.jpg">Wikimedia Commons</a>, CC0.</p>
+  </footer>
+</body>
+</html>
