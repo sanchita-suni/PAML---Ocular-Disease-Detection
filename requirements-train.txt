@@ -1,0 +1,8 @@
+# Extra dependencies for train.py (GPU recommended)
+-r requirements.txt
+albumentations
+scikit-learn
+pandas
+openpyxl
+tqdm
+kagglehub

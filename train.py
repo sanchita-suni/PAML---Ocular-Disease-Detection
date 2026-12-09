@@ -275,16 +275,18 @@ for epoch in range(1,EPOCHS+1):
     print(f"\nVAL F1-MICRO: {f1_micro:.4f} | F1-MACRO: {f1_macro:.4f}")
     print("Thresholds:", thresholds.round(3))
 
+    # ============================
+    # 🔥 CHECKPOINT + EARLY STOPPING
+    # ============================
+    # Fixed: the original code set best_f1 before the improvement check, so the
+    # check never passed and no_improve went up every epoch. The shipped
+    # checkpoint was trained with that bug (training stopped after 2 epochs).
     if f1_micro > best_f1:
         best_f1 = f1_micro
+        no_improve = 0     # reset counter if improved
         torch.save(model.state_dict(),"best_optimized_model.pth")
         np.save("best_thresholds.npy", thresholds)
         print("💾 Saved BEST model!")
-    # ============================
-    # 🔥 EARLY STOPPING LOGIC
-    # ============================
-    if f1_micro > best_f1:
-        no_improve = 0     # reset counter if improved
     else:
         no_improve += 1
         print(f"⚠️ No improvement for {no_improve} epoch(s).")
